@@ -24,6 +24,12 @@ python manage.py runserver
 
 The API runs at `http://127.0.0.1:8000/`.
 
+## API docs
+
+Open `http://127.0.0.1:8000/docs/` to browse and try every endpoint in Swagger. Register or log in there, click **Authorize**, and enter `Token <your-token>` under `tokenAuth`.
+
+The OpenAPI schema is at `/schema/`.
+
 ## Endpoints
 
 | Method | URL | Description | Token needed |

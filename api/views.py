@@ -1,3 +1,4 @@
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
 from rest_framework.response import Response
@@ -8,6 +9,15 @@ from .models import Todo
 from .serializer import TodoSerializer
 
 
+@extend_schema_view(
+    get=extend_schema(
+        summary='List your todos',
+        parameters=[
+            OpenApiParameter('completed', bool, description='Only show completed or uncompleted todos.'),
+        ],
+    ),
+    post=extend_schema(summary='Create a todo'),
+)
 class ListCreateApiView(ListCreateAPIView):
     serializer_class = TodoSerializer
 
@@ -26,6 +36,12 @@ class ListCreateApiView(ListCreateAPIView):
         serializer.save(user=self.request.user)
 
 
+@extend_schema_view(
+    get=extend_schema(summary='View a todo'),
+    put=extend_schema(summary='Replace a todo'),
+    patch=extend_schema(summary='Update part of a todo'),
+    delete=extend_schema(summary='Delete a todo'),
+)
 class TodoDetailView(RetrieveUpdateDestroyAPIView):
     serializer_class = TodoSerializer
 
@@ -34,6 +50,7 @@ class TodoDetailView(RetrieveUpdateDestroyAPIView):
 
 
 class RootApiView(APIView):
+    @extend_schema(exclude=True)
     def get(self, request):
         return Response({
             'todo-list': reverse('todo-list', request=request)

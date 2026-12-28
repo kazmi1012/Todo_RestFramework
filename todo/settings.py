@@ -46,7 +46,8 @@ INSTALLED_APPS = [
     'api',
     'rest_framework',
     'user_auth',
-    'rest_framework.authtoken'
+    'rest_framework.authtoken',
+    'drf_spectacular',
 ]
 
 MIDDLEWARE = [
@@ -146,6 +147,7 @@ REST_FRAMEWORK={
     ],
     'DEFAULT_PAGINATION_CLASS':'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 3,
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     
 
 }
@@ -154,3 +156,14 @@ if DEBUG:
     REST_FRAMEWORK['DEFAULT_AUTHENTICATION_CLASSES'].append(
         'rest_framework.authentication.SessionAuthentication'
     )
+
+# API documentation (Swagger)
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Todo REST API',
+    'DESCRIPTION': (
+        'Manage your own todos. Register or log in to get a token, then click '
+        'Authorize and enter `Token <your-token>` under tokenAuth.'
+    ),
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}

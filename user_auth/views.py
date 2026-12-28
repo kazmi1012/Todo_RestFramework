@@ -1,16 +1,30 @@
 from django.contrib.auth import authenticate
+from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializer import RegisterSerializer
+from .serializer import (
+    LoginSerializer,
+    RegisterResponseSerializer,
+    RegisterSerializer,
+    TokenSerializer,
+)
 
 
 class RegisterView(APIView):
     authentication_classes = []
     permission_classes = []
 
+    @extend_schema(
+        summary='Create an account and get a token',
+        request=RegisterSerializer,
+        responses={
+            201: RegisterResponseSerializer,
+            400: OpenApiResponse(description='Username taken or password too weak'),
+        },
+    )
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -26,6 +40,15 @@ class LoginView(APIView):
     authentication_classes = []
     permission_classes = []
 
+    # LoginSerializer only describes the request in the API docs
+    @extend_schema(
+        summary='Log in and get a token',
+        request=LoginSerializer,
+        responses={
+            200: TokenSerializer,
+            401: OpenApiResponse(description='Wrong username or password'),
+        },
+    )
     def post(self, request):
         username = request.data.get('username')
         password = request.data.get('password')
@@ -39,6 +62,11 @@ class LoginView(APIView):
 
 
 class LogoutView(APIView):
+    @extend_schema(
+        summary='Log out and delete your token',
+        request=None,
+        responses={204: None},
+    )
     def post(self, request):
         # Deleting the token means it can no longer be used
         Token.objects.filter(user=request.user).delete()
