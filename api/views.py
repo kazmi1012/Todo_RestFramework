@@ -1,32 +1,40 @@
-from django.shortcuts import render
-from .models import Todo
-from .serializer import TodoSerializer
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
-from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.reverse import reverse
+from rest_framework.views import APIView
 
-# Create your views here.
+from .models import Todo
+from .serializer import TodoSerializer
+
+
 class ListCreateApiView(ListCreateAPIView):
-    # queryset = Todo.objects.all()  /// get query works as a queryset
     serializer_class = TodoSerializer
 
     def get_queryset(self):
-        return Todo.objects.filter(user=self.request.user)
+        queryset = Todo.objects.filter(user=self.request.user)
+
+        # Optional filter: /todo/?completed=true or /todo/?completed=false
+        completed = self.request.query_params.get('completed')
+        if completed is not None:
+            if completed.lower() not in ('true', 'false'):
+                raise ValidationError({'completed': 'Must be true or false.'})
+            queryset = queryset.filter(completed=completed.lower() == 'true')
+        return queryset
 
     def perform_create(self, serializer):
-        return serializer.save(user= self.request.user)
+        serializer.save(user=self.request.user)
 
 
 class TodoDetailView(RetrieveUpdateDestroyAPIView):
-    # queryset = Todo.objects.all()
     serializer_class = TodoSerializer
+
     def get_queryset(self):
         return Todo.objects.filter(user=self.request.user)
 
 
 class RootApiView(APIView):
-    def get(self,request):
+    def get(self, request):
         return Response({
             'todo-list': reverse('todo-list', request=request)
         })

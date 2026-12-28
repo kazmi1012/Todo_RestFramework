@@ -10,22 +10,28 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load local settings from .env (see .env.example)
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-it%a_80!e4yr9spqkerp&3%##pha)8!pfe%1%lml!eyy46_(4-'
+SECRET_KEY = os.environ['SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'False').strip().lower() == 'true'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()]
 
 
 # Application definition
@@ -148,15 +154,3 @@ if DEBUG:
     REST_FRAMEWORK['DEFAULT_AUTHENTICATION_CLASSES'].append(
         'rest_framework.authentication.SessionAuthentication'
     )
-
-# REST_FRAMEWORK={
-#     'DEFAULT_AUTHENTICATION_CLASSES':[
-#         'rest_framework.authentication.TokenAuthentication'
-#     ],
-#     "DEFAULT_PERMISSION_CLASSES":[
-#         'rest_framework.permissions.IsAuthenticated'
-#     ],
-#     'DEFAULT_PAGINATION_CLASS':'rest_framework.pagination.PageNumberPagination',
-#     'PAGE_SIZE':2,
-    
-# }
