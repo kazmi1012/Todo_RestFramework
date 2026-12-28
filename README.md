@@ -40,6 +40,9 @@ The OpenAPI schema is at `/schema/`.
 | GET | `/todo/` | List your todos, newest first, 3 per page | Yes |
 | POST | `/todo/` | Create a todo | Yes |
 | GET, PUT, PATCH, DELETE | `/todo/<id>/` | View, update or delete a todo | Yes |
+| GET | `/category/` | List your categories by name, 3 per page | Yes |
+| POST | `/category/` | Create a category | Yes |
+| GET, PUT, PATCH, DELETE | `/category/<id>/` | View, rename or delete a category | Yes |
 
 Filter with `/todo/?completed=true` or `/todo/?completed=false`, and change page with `?page=2`.
 
@@ -57,11 +60,21 @@ Send the returned token as a header on other requests:
 Authorization: Token <your-token>
 ```
 
-Create a todo (`description` and `completed` are optional):
+Create a todo (only `title` is required):
 
 ```json
-{"title": "Buy milk", "description": "2 litres", "completed": false}
+{
+  "title": "Buy milk",
+  "description": "2 litres",
+  "completed": false,
+  "due_date": "2027-01-15",
+  "priority": "high",
+  "category": 1
+}
 ```
+
+- `priority` is `low`, `medium` (default) or `high`.
+- `category` is the `id` of one of your own categories. Deleting a category keeps its todos.
 
 ## Tests
 

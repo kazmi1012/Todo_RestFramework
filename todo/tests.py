@@ -12,5 +12,6 @@ class DocsTests(APITestCase):
         response = self.client.get(reverse('schema'), {'format': 'json'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(set(response.json()['paths']), {
-            '/todo/', '/todo/{id}/', '/auth/register/', '/auth/login/', '/auth/logout/',
+            '/todo/', '/todo/{id}/', '/category/', '/category/{id}/',
+            '/auth/register/', '/auth/login/', '/auth/logout/',
         })

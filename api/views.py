@@ -5,8 +5,8 @@ from rest_framework.response import Response
 from rest_framework.reverse import reverse
 from rest_framework.views import APIView
 
-from .models import Todo
-from .serializer import TodoSerializer
+from .models import Category, Todo
+from .serializer import CategorySerializer, TodoSerializer
 
 
 @extend_schema_view(
@@ -49,9 +49,37 @@ class TodoDetailView(RetrieveUpdateDestroyAPIView):
         return Todo.objects.filter(user=self.request.user)
 
 
+@extend_schema_view(
+    get=extend_schema(summary='List your categories'),
+    post=extend_schema(summary='Create a category'),
+)
+class CategoryListView(ListCreateAPIView):
+    serializer_class = CategorySerializer
+
+    def get_queryset(self):
+        return Category.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+@extend_schema_view(
+    get=extend_schema(summary='View a category'),
+    put=extend_schema(summary='Rename a category'),
+    patch=extend_schema(summary='Rename a category'),
+    delete=extend_schema(summary='Delete a category (its todos are kept)'),
+)
+class CategoryDetailView(RetrieveUpdateDestroyAPIView):
+    serializer_class = CategorySerializer
+
+    def get_queryset(self):
+        return Category.objects.filter(user=self.request.user)
+
+
 class RootApiView(APIView):
     @extend_schema(exclude=True)
     def get(self, request):
         return Response({
-            'todo-list': reverse('todo-list', request=request)
+            'todo-list': reverse('todo-list', request=request),
+            'category-list': reverse('category-list', request=request),
         })
