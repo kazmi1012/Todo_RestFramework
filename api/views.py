@@ -1,36 +1,29 @@
-from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
-from rest_framework.exceptions import ValidationError
+from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema, extend_schema_view
+from rest_framework.filters import SearchFilter
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
 from rest_framework.response import Response
 from rest_framework.reverse import reverse
 from rest_framework.views import APIView
 
+from .filters import TodoFilter
 from .models import Category, Todo
 from .serializer import CategorySerializer, TodoSerializer
 
 
 @extend_schema_view(
-    get=extend_schema(
-        summary='List your todos',
-        parameters=[
-            OpenApiParameter('completed', bool, description='Only show completed or uncompleted todos.'),
-        ],
-    ),
+    get=extend_schema(summary='List, search, filter and sort your todos'),
     post=extend_schema(summary='Create a todo'),
 )
 class ListCreateApiView(ListCreateAPIView):
+    queryset = Todo.objects.none()  # only tells the API docs which model this is
     serializer_class = TodoSerializer
+    filter_backends = [DjangoFilterBackend, SearchFilter]
+    filterset_class = TodoFilter
+    search_fields = ['title', 'description']
 
     def get_queryset(self):
-        queryset = Todo.objects.filter(user=self.request.user)
-
-        # Optional filter: /todo/?completed=true or /todo/?completed=false
-        completed = self.request.query_params.get('completed')
-        if completed is not None:
-            if completed.lower() not in ('true', 'false'):
-                raise ValidationError({'completed': 'Must be true or false.'})
-            queryset = queryset.filter(completed=completed.lower() == 'true')
-        return queryset
+        return Todo.objects.filter(user=self.request.user)
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)

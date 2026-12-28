@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.contrib.auth.models import User
 from django.urls import reverse
 from rest_framework.test import APITestCase
@@ -7,8 +9,8 @@ from .models import Category, Todo
 
 class TodoTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user('alice', password='Str0ng-pass-1')
-        self.other = User.objects.create_user('bob', password='Str0ng-pass-2')
+        self.user = User.objects.create_user('alice')
+        self.other = User.objects.create_user('bob')
         self.todo = Todo.objects.create(title='Mine', user=self.user)
         self.other_todo = Todo.objects.create(title='Not mine', user=self.other)
         self.list_url = reverse('todo-list')
@@ -90,8 +92,8 @@ class TodoTests(APITestCase):
 
 class CategoryTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user('alice', password='Str0ng-pass-1')
-        self.other = User.objects.create_user('bob', password='Str0ng-pass-2')
+        self.user = User.objects.create_user('alice')
+        self.other = User.objects.create_user('bob')
         self.work = Category.objects.create(name='Work', user=self.user)
         self.other_category = Category.objects.create(name='Private', user=self.other)
         self.todo = Todo.objects.create(title='Mine', user=self.user)
@@ -147,3 +149,73 @@ class CategoryTests(APITestCase):
         self.assertEqual(self.client.delete(self.detail_url(self.work)).status_code, 204)
         self.todo.refresh_from_db()
         self.assertIsNone(self.todo.category)
+
+
+class TodoSearchFilterSortTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user('alice')
+        other = User.objects.create_user('bob')
+        cls.work = Category.objects.create(name='Work', user=cls.user)
+        cls.other_category = Category.objects.create(name='Private', user=other)
+        Todo.objects.create(
+            title='Buy milk', priority='low', due_date=date(2027, 1, 10), user=cls.user)
+        Todo.objects.create(
+            title='Send report', description='Ask about MILK budget', priority='high',
+            due_date=date(2027, 1, 20), category=cls.work, user=cls.user)
+        Todo.objects.create(title='Call mum', completed=True, user=cls.user)
+        Todo.objects.create(
+            title='Milk from another user', priority='high', due_date=date(2027, 1, 10),
+            category=cls.other_category, user=other)
+
+    def setUp(self):
+        self.client.force_authenticate(self.user)
+
+    def titles(self, **params):
+        response = self.client.get(reverse('todo-list'), params)
+        self.assertEqual(response.status_code, 200, response.data)
+        return [todo['title'] for todo in response.data['results']]
+
+    def test_search_title_and_description(self):
+        self.assertEqual(self.titles(search='milk'), ['Send report', 'Buy milk'])
+        self.assertEqual(self.titles(search='nothing'), [])
+
+    def test_filter_by_priority_and_category(self):
+        self.assertEqual(self.titles(priority='high'), ['Send report'])
+        self.assertEqual(self.titles(category=self.work.pk), ['Send report'])
+
+    def test_filter_by_due_date_range_is_inclusive(self):
+        self.assertEqual(self.titles(due_to='2027-01-10'), ['Buy milk'])
+        self.assertEqual(self.titles(due_from='2027-01-20'), ['Send report'])
+        self.assertEqual(self.titles(due_from='2027-01-11', due_to='2027-01-19'), [])
+
+    def test_sort_by_priority_uses_importance(self):
+        self.assertEqual(self.titles(ordering='-priority'), ['Send report', 'Call mum', 'Buy milk'])
+        self.assertEqual(self.titles(ordering='priority'), ['Buy milk', 'Call mum', 'Send report'])
+
+    def test_sort_by_due_date_puts_missing_dates_last(self):
+        self.assertEqual(self.titles(ordering='due_date'), ['Buy milk', 'Send report', 'Call mum'])
+        self.assertEqual(self.titles(ordering='-due_date'), ['Send report', 'Buy milk', 'Call mum'])
+
+    def test_sort_by_several_fields(self):
+        Todo.objects.filter(title='Call mum').delete()
+        Todo.objects.create(title='Apply for job', priority='high', user=self.user)
+        self.assertEqual(
+            self.titles(ordering='-priority,title'), ['Apply for job', 'Send report', 'Buy milk'])
+
+    def test_combine_search_filter_and_sort(self):
+        self.assertEqual(
+            self.titles(search='milk', completed='false', ordering='due_date'),
+            ['Buy milk', 'Send report'])
+
+    def test_rejects_invalid_values(self):
+        for params in (
+            {'priority': 'urgent'},
+            {'due_to': 'tomorrow'},
+            {'ordering': 'user'},
+            {'category': self.other_category.pk},
+        ):
+            with self.subTest(params):
+                response = self.client.get(reverse('todo-list'), params)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(list(response.data), list(params))

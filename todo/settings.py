@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'user_auth',
     'rest_framework.authtoken',
     'drf_spectacular',
+    'django_filters',
 ]
 
 MIDDLEWARE = [

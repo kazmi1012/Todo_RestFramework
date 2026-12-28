@@ -1,80 +1,72 @@
 # Todo REST API
 
-A todo API built with Django and Django REST Framework. It uses token authentication, and each user can only see and change their own todos.
+A simple todo API made with Django REST Framework. You sign up, get a token, and manage your own todos. Nobody else can see them.
 
-## Setup
+Todos can have a due date, a priority and a category, and you can search, filter and sort them.
 
-Requires Python 3.12 or newer. Run these from the project folder (Windows PowerShell):
+## Running it
 
-```powershell
+You need Python 3.12+.
+
+```
+git clone https://github.com/kazmi1012/Todo_RestFramework.git
+cd Todo_RestFramework
 python -m venv env
-env\Scripts\Activate.ps1
+env\Scripts\activate
 pip install -r requirements.txt
-Copy-Item .env.example .env
+copy .env.example .env
 ```
 
-On macOS/Linux, use `source env/bin/activate` and `cp .env.example .env`.
-
-Set `SECRET_KEY` in `.env` (the file shows how to generate one), then:
+Put your own `SECRET_KEY` in `.env`, then:
 
 ```
 python manage.py migrate
 python manage.py runserver
 ```
 
-The API runs at `http://127.0.0.1:8000/`.
-
-## API docs
-
-Open `http://127.0.0.1:8000/docs/` to browse and try every endpoint in Swagger. Register or log in there, click **Authorize**, and enter `Token <your-token>` under `tokenAuth`.
-
-The OpenAPI schema is at `/schema/`.
+Go to http://127.0.0.1:8000/docs/ to try it in the browser.
 
 ## Endpoints
 
-| Method | URL | Description | Token needed |
-| --- | --- | --- | --- |
-| POST | `/auth/register/` | Create an account, returns a token | No |
-| POST | `/auth/login/` | Returns a token | No |
-| POST | `/auth/logout/` | Deletes the current token | Yes |
-| GET | `/todo/` | List your todos, newest first, 3 per page | Yes |
-| POST | `/todo/` | Create a todo | Yes |
-| GET, PUT, PATCH, DELETE | `/todo/<id>/` | View, update or delete a todo | Yes |
-| GET | `/category/` | List your categories by name, 3 per page | Yes |
-| POST | `/category/` | Create a category | Yes |
-| GET, PUT, PATCH, DELETE | `/category/<id>/` | View, rename or delete a category | Yes |
+```
+POST   /auth/register/
+POST   /auth/login/
+POST   /auth/logout/
 
-Filter with `/todo/?completed=true` or `/todo/?completed=false`, and change page with `?page=2`.
+GET, POST                  /todo/
+GET, PUT, PATCH, DELETE    /todo/<id>/
 
-## Example
-
-Register or log in with a JSON body:
-
-```json
-{"username": "alice", "password": "a-strong-password"}
+GET, POST                  /category/
+GET, PUT, PATCH, DELETE    /category/<id>/
 ```
 
-Send the returned token as a header on other requests:
+Register and login take a `username` and `password` and give you a token. Send it with everything else:
 
 ```
-Authorization: Token <your-token>
+Authorization: Token <your token>
 ```
 
-Create a todo (only `title` is required):
+A todo looks like this (only `title` is required):
 
 ```json
 {
   "title": "Buy milk",
   "description": "2 litres",
-  "completed": false,
   "due_date": "2027-01-15",
   "priority": "high",
   "category": 1
 }
 ```
 
-- `priority` is `low`, `medium` (default) or `high`.
-- `category` is the `id` of one of your own categories. Deleting a category keeps its todos.
+## Filtering
+
+```
+/todo/?search=milk
+/todo/?completed=false&priority=high
+/todo/?category=1
+/todo/?due_from=2027-01-01&due_to=2027-01-31
+/todo/?ordering=-priority,due_date
+```
 
 ## Tests
 
